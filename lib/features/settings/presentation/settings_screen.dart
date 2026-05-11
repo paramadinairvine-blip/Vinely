@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../data/database/app_database_provider.dart';
 import '../../categories/presentation/category_list_screen.dart';
+import '../../export/presentation/export_screen.dart';
 import '../../lock/application/app_lock_state.dart';
 import '../../lock/presentation/pin_setup_screen.dart';
+import '../../privacy/data/data_wiper.dart';
 import '../../tags/presentation/tag_list_screen.dart';
 import '../../transfers/presentation/transfer_screen.dart';
 import '../../wallets/application/wallet_wizard_controller.dart';
@@ -92,6 +95,23 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _confirmReset(context, ref),
             ),
             SizedBox(height: tokens.spacing.lg),
+            _SectionLabel('Data'),
+            _SettingsTile(
+              icon: Icons.save_alt_outlined,
+              title: 'Export CSV',
+              subtitle: 'Semua transaksi → file CSV',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ExportScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.delete_forever_outlined,
+              iconColor: theme.colorScheme.error,
+              title: 'Hapus semua data lokal',
+              subtitle: 'Database + PIN + preferences — UU PDP delete-my-data',
+              onTap: () => _confirmWipe(context, ref),
+            ),
+            SizedBox(height: tokens.spacing.lg),
             _SectionLabel('Tentang'),
             _SettingsTile(
               icon: Icons.info_outline,
@@ -102,6 +122,38 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmWipe(BuildContext context, WidgetRef ref) async {
+    final theme = Theme.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus semua data?'),
+        content: const Text(
+          'Tindakan ini menghapus seluruh transaksi, wallet, kategori, tag, '
+          'PIN, dan preferences. Tidak bisa diundo. (UU PDP compliance)',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Hapus semua',
+                style: TextStyle(color: theme.colorScheme.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final db = ref.read(appDatabaseProvider);
+    final prefs = await ref.read(sharedPreferencesProvider.future);
+    await DataWiper(db, prefs).wipeAll();
+    ref.invalidate(appDatabaseProvider);
+    ref.invalidate(appLockStatusProvider);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Semua data lokal terhapus. Restart app.')),
     );
   }
 
