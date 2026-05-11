@@ -30,22 +30,26 @@ class CaptureConfirmSheet extends ConsumerStatefulWidget {
 
 class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
   late TextEditingController _amountController;
+  late TextEditingController _merchantController;
   late TextEditingController _noteController;
   Wallet? _selectedWallet;
   DateTime _occurredAt = DateTime.now();
   bool _isSaving = false;
+  bool _showNote = false;
 
   @override
   void initState() {
     super.initState();
     final cents = widget.parsed.amountCents ?? 0;
     _amountController = TextEditingController(text: (cents ~/ 100).toString());
-    _noteController = TextEditingController(text: widget.parsed.merchant ?? '');
+    _merchantController = TextEditingController(text: widget.parsed.merchant ?? '');
+    _noteController = TextEditingController();
   }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _merchantController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -89,11 +93,29 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
             ),
             SizedBox(height: tokens.spacing.md),
             TextField(
-              controller: _noteController,
-              decoration: const InputDecoration(
-                labelText: 'Merchant / catatan',
-              ),
+              controller: _merchantController,
+              decoration: const InputDecoration(labelText: 'Merchant'),
             ),
+            SizedBox(height: tokens.spacing.md),
+            if (_showNote)
+              TextField(
+                controller: _noteController,
+                maxLength: 200,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan',
+                  hintText: 'mis. "untuk klien X", "trip Bali"',
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _showNote = true),
+                  icon: const Icon(Icons.note_add_outlined),
+                  label: const Text('Tambah catatan'),
+                ),
+              ),
             SizedBox(height: tokens.spacing.md),
             walletsAsync.when(
               data: (wallets) {
@@ -189,8 +211,11 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
               amountCents: rupiah * 100,
               walletId: wallet.id,
               occurredAt: _occurredAt.toUtc(),
-              merchant: _noteController.text.isEmpty ? null : _noteController.text,
-              source: 'manual',
+              merchant: _merchantController.text.isEmpty ? null : _merchantController.text,
+              note: _noteController.text.isEmpty ? null : _noteController.text,
+              source: widget.parsed.merchant?.contains('lump') ?? false
+                  ? 'lump_sum'
+                  : 'manual',
             ),
           );
       if (!mounted) return;

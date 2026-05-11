@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme.dart';
 import '../application/capture_controller.dart';
+import '../domain/parsed_transaction.dart';
 import 'capture_confirm_sheet.dart';
 
 class CaptureTextbox extends ConsumerStatefulWidget {
@@ -41,10 +42,15 @@ class _CaptureTextboxState extends ConsumerState<CaptureTextbox> {
               controller: _controller,
               focusNode: _focusNode,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Catat transaksi… (mis. "kopi 25rb")',
-                prefixIcon: Icon(Icons.edit_note_outlined),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.edit_note_outlined),
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: 'Lump-sum (input manual)',
+                  icon: const Icon(Icons.add_card_outlined),
+                  onPressed: _openLumpSum,
+                ),
               ),
               onChanged: controller.update,
               onSubmitted: (_) => _maybeOpenConfirm(),
@@ -104,6 +110,16 @@ class _CaptureTextboxState extends ConsumerState<CaptureTextbox> {
       _controller.clear();
       ref.read(captureControllerProvider.notifier).clear();
     }
+  }
+
+  Future<void> _openLumpSum() async {
+    const placeholder = ParsedTransaction(
+      rawInput: 'lump-sum',
+      type: 'expense',
+      amountCents: 0,
+      merchant: 'lump sum',
+    );
+    await CaptureConfirmSheet.show(context: context, parsed: placeholder);
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/capture/presentation/capture_textbox.dart';
 import '../features/transactions/application/transaction_repository_provider.dart';
+import '../features/transactions/presentation/edit_transaction_sheet.dart';
 import '../features/wallets/application/wallet_repository_provider.dart';
 import '../features/wallets/application/wallet_wizard_controller.dart';
 import '../features/wallets/presentation/wallet_wizard_screen.dart';
@@ -216,45 +217,65 @@ class _RecentTransactionsCard extends ConsumerWidget {
                   : Column(
                       children: [
                         for (final t in list.take(5))
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: tokens.spacing.xs),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  t.type == 'income'
-                                      ? Icons.south_west
-                                      : t.type == 'transfer'
-                                          ? Icons.swap_horiz
-                                          : Icons.north_east,
-                                  color: t.type == 'income'
-                                      ? tokens.semanticColors.income
-                                      : t.type == 'transfer'
-                                          ? tokens.semanticColors.transfer
-                                          : tokens.semanticColors.expense,
-                                ),
-                                SizedBox(width: tokens.spacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        t.merchant ?? '(tanpa merchant)',
-                                        style: theme.textTheme.bodyLarge,
-                                      ),
-                                      Text(
-                                        _formatDate(t.occurredAt),
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
+                          InkWell(
+                            onTap: () => EditTransactionSheet.show(
+                              context: context,
+                              transaction: t,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: tokens.spacing.sm),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    t.type == 'income'
+                                        ? Icons.south_west
+                                        : t.type == 'transfer'
+                                            ? Icons.swap_horiz
+                                            : Icons.north_east,
+                                    color: t.type == 'income'
+                                        ? tokens.semanticColors.income
+                                        : t.type == 'transfer'
+                                            ? tokens.semanticColors.transfer
+                                            : tokens.semanticColors.expense,
                                   ),
-                                ),
-                                Text(
-                                  _formatRupiah(t.amount),
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                              ],
+                                  SizedBox(width: tokens.spacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                t.merchant ?? '(tanpa merchant)',
+                                                style: theme.textTheme.bodyLarge,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            if ((t.note ?? '').isNotEmpty)
+                                              Icon(
+                                                Icons.sticky_note_2_outlined,
+                                                size: 14,
+                                                color: theme.colorScheme.outline,
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          _formatDate(t.occurredAt),
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            color: theme.colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    _formatRupiah(t.amount),
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                       ],
