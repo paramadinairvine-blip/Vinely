@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/lock/application/app_lock_state.dart';
-import '../features/lock/presentation/pin_setup_screen.dart';
-import '../features/lock/presentation/pin_unlock_screen.dart';
+import 'app_router.dart';
 import 'theme/theme.dart';
 
 class VinelyApp extends StatelessWidget {
@@ -21,16 +18,16 @@ class VinelyApp extends StatelessWidget {
       theme: buildVinelyTheme(Brightness.light, useGoogleFonts: useGoogleFonts),
       darkTheme: buildVinelyTheme(Brightness.dark, useGoogleFonts: useGoogleFonts),
       themeMode: ThemeMode.system,
-      home: const HelloVinelyScreen(),
+      home: const AppRouter(),
     );
   }
 }
 
-class HelloVinelyScreen extends ConsumerWidget {
+class HelloVinelyScreen extends StatelessWidget {
   const HelloVinelyScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
@@ -83,14 +80,15 @@ class HelloVinelyScreen extends ConsumerWidget {
                           },
                         ),
                         SizedBox(height: tokens.spacing.sm),
-                        Row(
+                        Wrap(
+                          spacing: tokens.spacing.sm,
+                          runSpacing: tokens.spacing.sm,
                           children: [
                             _SemanticChip(
                               label: '+ Pemasukan',
                               color: tokens.semanticColors.income,
                               tokens: tokens,
                             ),
-                            SizedBox(width: tokens.spacing.sm),
                             _SemanticChip(
                               label: '- Pengeluaran',
                               color: tokens.semanticColors.expense,
@@ -102,20 +100,6 @@ class HelloVinelyScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: tokens.spacing.xl),
-                _DemoNavTile(
-                  title: 'Setup PIN (demo)',
-                  subtitle: '6 digit + konfirmasi',
-                  icon: Icons.lock_outline,
-                  onTap: () => _openSetup(context, ref),
-                ),
-                SizedBox(height: tokens.spacing.sm),
-                _DemoNavTile(
-                  title: 'Unlock PIN (demo)',
-                  subtitle: '3x salah → cooldown 30 detik',
-                  icon: Icons.vpn_key_outlined,
-                  onTap: () => _openUnlock(context, ref),
-                ),
                 SizedBox(height: tokens.spacing.xxxl),
               ],
             ),
@@ -124,86 +108,10 @@ class HelloVinelyScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _openSetup(BuildContext context, WidgetRef ref) async {
-    await ref.read(sharedPreferencesProvider.future);
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PinSetupScreen()),
-    );
-  }
-
-  Future<void> _openUnlock(BuildContext context, WidgetRef ref) async {
-    await ref.read(sharedPreferencesProvider.future);
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PinUnlockScreen()),
-    );
-  }
-}
-
-class _DemoNavTile extends StatelessWidget {
-  const _DemoNavTile({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tokens = context.tokens;
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.shape.cardRadius),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(tokens.shape.cardRadius),
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(tokens.spacing.lg),
-          child: Row(
-            children: [
-              Icon(icon, color: theme.colorScheme.primary),
-              SizedBox(width: tokens.spacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleMedium),
-                    SizedBox(height: tokens.spacing.xs),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: theme.colorScheme.outline),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _PaletteRow extends StatelessWidget {
-  const _PaletteRow({
-    required this.label,
-    required this.color,
-    required this.tokens,
-  });
+  const _PaletteRow({required this.label, required this.color, required this.tokens});
 
   final String label;
   final Color color;
@@ -229,11 +137,7 @@ class _PaletteRow extends StatelessWidget {
 }
 
 class _SemanticChip extends StatelessWidget {
-  const _SemanticChip({
-    required this.label,
-    required this.color,
-    required this.tokens,
-  });
+  const _SemanticChip({required this.label, required this.color, required this.tokens});
 
   final String label;
   final Color color;

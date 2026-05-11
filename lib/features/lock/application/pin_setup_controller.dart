@@ -52,12 +52,16 @@ class PinSetupState {
 const Object _sentinel = Object();
 
 class PinSetupController extends StateNotifier<PinSetupState> {
-  PinSetupController(this._saltStorage, {PinHasher? hasher})
-      : _hasher = hasher ?? const PinHasher(),
+  PinSetupController(
+    this._saltStorage, {
+    PinHasher? hasher,
+    this.onSetupComplete,
+  })  : _hasher = hasher ?? const PinHasher(),
         super(const PinSetupState());
 
   final SaltStorage _saltStorage;
   final PinHasher _hasher;
+  final VoidCallback? onSetupComplete;
 
   void appendDigit(int digit) {
     if (state.isSaving || state.isComplete) return;
@@ -115,6 +119,7 @@ class PinSetupController extends StateNotifier<PinSetupState> {
       final hash = _hasher.hash(pin: pin, saltBase64: salt);
       await _saltStorage.writePinHashBase64(hash);
       state = state.copyWith(isSaving: false, isComplete: true);
+      onSetupComplete?.call();
     } catch (e) {
       state = state.copyWith(
         isSaving: false,
@@ -131,5 +136,10 @@ final pinSetupControllerProvider =
     StateNotifierProvider.autoDispose<PinSetupController, PinSetupState>((ref) {
   final saltAsync = ref.watch(saltStorageProvider);
   final salt = saltAsync.requireValue;
-  return PinSetupController(salt);
+  return PinSetupController(
+    salt,
+    onSetupComplete: () {
+      ref.read(appLockStatusProvider.notifier).markUnlocked();
+    },
+  );
 });

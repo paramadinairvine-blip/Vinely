@@ -57,6 +57,7 @@ class PinUnlockController extends StateNotifier<PinUnlockState> {
     required AttemptsTracker tracker,
     PinHasher? hasher,
     KeyDeriver? deriver,
+    this.onUnlocked,
   })  : _saltStorage = saltStorage,
         _tracker = tracker,
         _hasher = hasher ?? const PinHasher(),
@@ -69,6 +70,7 @@ class PinUnlockController extends StateNotifier<PinUnlockState> {
   final AttemptsTracker _tracker;
   final PinHasher _hasher;
   final KeyDeriver _deriver;
+  final VoidCallback? onUnlocked;
 
   String? _lastDerivedKeyHex;
   String? get derivedKeyHexForTest => _lastDerivedKeyHex;
@@ -133,6 +135,7 @@ class PinUnlockController extends StateNotifier<PinUnlockState> {
         cooldownRemaining: Duration.zero,
         remainingAttempts: kMaxAttempts,
       );
+      onUnlocked?.call();
       return;
     }
 
@@ -149,10 +152,9 @@ class PinUnlockController extends StateNotifier<PinUnlockState> {
   }
 }
 
-final attemptsTrackerProvider = FutureProvider<AttemptsTracker>((ref) async {
-  final prefs = await ref.watch(sharedPreferencesProvider.future);
-  return AttemptsTracker(prefs);
-});
+/// Provider alias — concrete tracker is defined in `app_lock_state.dart` as
+/// `attemptsTrackerInitProvider` because `AppLockNotifier.build` pre-warms it.
+final attemptsTrackerProvider = attemptsTrackerInitProvider;
 
 final pinUnlockControllerProvider =
     StateNotifierProvider.autoDispose<PinUnlockController, PinUnlockState>((ref) {
@@ -160,5 +162,11 @@ final pinUnlockControllerProvider =
   final trackerAsync = ref.watch(attemptsTrackerProvider);
   final salt = saltAsync.requireValue;
   final tracker = trackerAsync.requireValue;
-  return PinUnlockController(saltStorage: salt, tracker: tracker);
+  return PinUnlockController(
+    saltStorage: salt,
+    tracker: tracker,
+    onUnlocked: () {
+      ref.read(appLockStatusProvider.notifier).markUnlocked();
+    },
+  );
 });
