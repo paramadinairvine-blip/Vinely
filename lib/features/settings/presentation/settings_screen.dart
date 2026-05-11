@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../categories/presentation/category_list_screen.dart';
 import '../../lock/application/app_lock_state.dart';
 import '../../lock/presentation/pin_setup_screen.dart';
+import '../../tags/presentation/tag_list_screen.dart';
 import '../../transfers/presentation/transfer_screen.dart';
 import '../../wallets/application/wallet_wizard_controller.dart';
 import '../../wallets/presentation/wallet_list_screen.dart';
@@ -39,6 +41,24 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: 'Pindah saldo tanpa double-count',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+              ),
+            ),
+            SizedBox(height: tokens.spacing.lg),
+            _SectionLabel('Organisasi'),
+            _SettingsTile(
+              icon: Icons.category_outlined,
+              title: 'Kategori',
+              subtitle: '9 default Indonesia + custom',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CategoryListScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.label_outline,
+              title: 'Tag',
+              subtitle: 'Label lintas-kategori',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const TagListScreen()),
               ),
             ),
             SizedBox(height: tokens.spacing.lg),

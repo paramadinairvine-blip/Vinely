@@ -83,6 +83,17 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _defaultCategoryIdMeta = const VerificationMeta(
+    'defaultCategoryId',
+  );
+  @override
+  late final GeneratedColumn<int> defaultCategoryId = GeneratedColumn<int>(
+    'default_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -141,6 +152,7 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
     color,
     initialBalance,
     creditLimit,
+    defaultCategoryId,
     isActive,
     sortOrder,
     createdAt,
@@ -209,6 +221,15 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
         ),
       );
     }
+    if (data.containsKey('default_category_id')) {
+      context.handle(
+        _defaultCategoryIdMeta,
+        defaultCategoryId.isAcceptableOrUnknown(
+          data['default_category_id']!,
+          _defaultCategoryIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -274,6 +295,10 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
         DriftSqlType.int,
         data['${effectivePrefix}credit_limit'],
       ),
+      defaultCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_category_id'],
+      ),
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -307,6 +332,11 @@ class Wallet extends DataClass implements Insertable<Wallet> {
   final int? color;
   final int initialBalance;
   final int? creditLimit;
+
+  /// Added in schema v2 — preferred category for transactions created in
+  /// this wallet (Story 4.4). Nullable; capture flow falls back to parser
+  /// hint when not set.
+  final int? defaultCategoryId;
   final bool isActive;
   final int sortOrder;
   final DateTime createdAt;
@@ -319,6 +349,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     this.color,
     required this.initialBalance,
     this.creditLimit,
+    this.defaultCategoryId,
     required this.isActive,
     required this.sortOrder,
     required this.createdAt,
@@ -340,6 +371,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     if (!nullToAbsent || creditLimit != null) {
       map['credit_limit'] = Variable<int>(creditLimit);
     }
+    if (!nullToAbsent || defaultCategoryId != null) {
+      map['default_category_id'] = Variable<int>(defaultCategoryId);
+    }
     map['is_active'] = Variable<bool>(isActive);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -360,6 +394,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       creditLimit: creditLimit == null && nullToAbsent
           ? const Value.absent()
           : Value(creditLimit),
+      defaultCategoryId: defaultCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultCategoryId),
       isActive: Value(isActive),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
@@ -380,6 +417,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       color: serializer.fromJson<int?>(json['color']),
       initialBalance: serializer.fromJson<int>(json['initialBalance']),
       creditLimit: serializer.fromJson<int?>(json['creditLimit']),
+      defaultCategoryId: serializer.fromJson<int?>(json['defaultCategoryId']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -397,6 +435,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       'color': serializer.toJson<int?>(color),
       'initialBalance': serializer.toJson<int>(initialBalance),
       'creditLimit': serializer.toJson<int?>(creditLimit),
+      'defaultCategoryId': serializer.toJson<int?>(defaultCategoryId),
       'isActive': serializer.toJson<bool>(isActive),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -412,6 +451,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     Value<int?> color = const Value.absent(),
     int? initialBalance,
     Value<int?> creditLimit = const Value.absent(),
+    Value<int?> defaultCategoryId = const Value.absent(),
     bool? isActive,
     int? sortOrder,
     DateTime? createdAt,
@@ -424,6 +464,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     color: color.present ? color.value : this.color,
     initialBalance: initialBalance ?? this.initialBalance,
     creditLimit: creditLimit.present ? creditLimit.value : this.creditLimit,
+    defaultCategoryId: defaultCategoryId.present
+        ? defaultCategoryId.value
+        : this.defaultCategoryId,
     isActive: isActive ?? this.isActive,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
@@ -442,6 +485,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       creditLimit: data.creditLimit.present
           ? data.creditLimit.value
           : this.creditLimit,
+      defaultCategoryId: data.defaultCategoryId.present
+          ? data.defaultCategoryId.value
+          : this.defaultCategoryId,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -459,6 +505,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           ..write('color: $color, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('creditLimit: $creditLimit, ')
+          ..write('defaultCategoryId: $defaultCategoryId, ')
           ..write('isActive: $isActive, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
@@ -476,6 +523,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     color,
     initialBalance,
     creditLimit,
+    defaultCategoryId,
     isActive,
     sortOrder,
     createdAt,
@@ -492,6 +540,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           other.color == this.color &&
           other.initialBalance == this.initialBalance &&
           other.creditLimit == this.creditLimit &&
+          other.defaultCategoryId == this.defaultCategoryId &&
           other.isActive == this.isActive &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
@@ -506,6 +555,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
   final Value<int?> color;
   final Value<int> initialBalance;
   final Value<int?> creditLimit;
+  final Value<int?> defaultCategoryId;
   final Value<bool> isActive;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
@@ -518,6 +568,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     this.color = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.creditLimit = const Value.absent(),
+    this.defaultCategoryId = const Value.absent(),
     this.isActive = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -531,6 +582,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     this.color = const Value.absent(),
     required int initialBalance,
     this.creditLimit = const Value.absent(),
+    this.defaultCategoryId = const Value.absent(),
     this.isActive = const Value.absent(),
     this.sortOrder = const Value.absent(),
     required DateTime createdAt,
@@ -548,6 +600,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Expression<int>? color,
     Expression<int>? initialBalance,
     Expression<int>? creditLimit,
+    Expression<int>? defaultCategoryId,
     Expression<bool>? isActive,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
@@ -561,6 +614,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       if (color != null) 'color': color,
       if (initialBalance != null) 'initial_balance': initialBalance,
       if (creditLimit != null) 'credit_limit': creditLimit,
+      if (defaultCategoryId != null) 'default_category_id': defaultCategoryId,
       if (isActive != null) 'is_active': isActive,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
@@ -576,6 +630,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Value<int?>? color,
     Value<int>? initialBalance,
     Value<int?>? creditLimit,
+    Value<int?>? defaultCategoryId,
     Value<bool>? isActive,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
@@ -589,6 +644,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       color: color ?? this.color,
       initialBalance: initialBalance ?? this.initialBalance,
       creditLimit: creditLimit ?? this.creditLimit,
+      defaultCategoryId: defaultCategoryId ?? this.defaultCategoryId,
       isActive: isActive ?? this.isActive,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
@@ -620,6 +676,9 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     if (creditLimit.present) {
       map['credit_limit'] = Variable<int>(creditLimit.value);
     }
+    if (defaultCategoryId.present) {
+      map['default_category_id'] = Variable<int>(defaultCategoryId.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -645,6 +704,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
           ..write('color: $color, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('creditLimit: $creditLimit, ')
+          ..write('defaultCategoryId: $defaultCategoryId, ')
           ..write('isActive: $isActive, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
@@ -3007,6 +3067,7 @@ typedef $$WalletsTableCreateCompanionBuilder =
       Value<int?> color,
       required int initialBalance,
       Value<int?> creditLimit,
+      Value<int?> defaultCategoryId,
       Value<bool> isActive,
       Value<int> sortOrder,
       required DateTime createdAt,
@@ -3021,6 +3082,7 @@ typedef $$WalletsTableUpdateCompanionBuilder =
       Value<int?> color,
       Value<int> initialBalance,
       Value<int?> creditLimit,
+      Value<int?> defaultCategoryId,
       Value<bool> isActive,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
@@ -3115,6 +3177,11 @@ class $$WalletsTableFilterComposer
 
   ColumnFilters<int> get creditLimit => $composableBuilder(
     column: $table.creditLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultCategoryId => $composableBuilder(
+    column: $table.defaultCategoryId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3233,6 +3300,11 @@ class $$WalletsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get defaultCategoryId => $composableBuilder(
+    column: $table.defaultCategoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -3285,6 +3357,11 @@ class $$WalletsTableAnnotationComposer
 
   GeneratedColumn<int> get creditLimit => $composableBuilder(
     column: $table.creditLimit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultCategoryId => $composableBuilder(
+    column: $table.defaultCategoryId,
     builder: (column) => column,
   );
 
@@ -3389,6 +3466,7 @@ class $$WalletsTableTableManager
                 Value<int?> color = const Value.absent(),
                 Value<int> initialBalance = const Value.absent(),
                 Value<int?> creditLimit = const Value.absent(),
+                Value<int?> defaultCategoryId = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -3401,6 +3479,7 @@ class $$WalletsTableTableManager
                 color: color,
                 initialBalance: initialBalance,
                 creditLimit: creditLimit,
+                defaultCategoryId: defaultCategoryId,
                 isActive: isActive,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
@@ -3415,6 +3494,7 @@ class $$WalletsTableTableManager
                 Value<int?> color = const Value.absent(),
                 required int initialBalance,
                 Value<int?> creditLimit = const Value.absent(),
+                Value<int?> defaultCategoryId = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 required DateTime createdAt,
@@ -3427,6 +3507,7 @@ class $$WalletsTableTableManager
                 color: color,
                 initialBalance: initialBalance,
                 creditLimit: creditLimit,
+                defaultCategoryId: defaultCategoryId,
                 isActive: isActive,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
