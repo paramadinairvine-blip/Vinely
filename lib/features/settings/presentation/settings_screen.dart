@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/theme.dart';
 import '../../lock/application/app_lock_state.dart';
 import '../../lock/presentation/pin_setup_screen.dart';
+import '../../transfers/presentation/transfer_screen.dart';
 import '../../wallets/application/wallet_wizard_controller.dart';
+import '../../wallets/presentation/wallet_list_screen.dart';
 import '../application/biometric_settings.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -22,6 +24,24 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.all(tokens.spacing.lg),
           children: [
+            _SectionLabel('Wallet'),
+            _SettingsTile(
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'Daftar wallet',
+              subtitle: 'Tambah, edit, hapus wallet',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const WalletListScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.swap_horiz_outlined,
+              title: 'Transfer antar wallet',
+              subtitle: 'Pindah saldo tanpa double-count',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+              ),
+            ),
+            SizedBox(height: tokens.spacing.lg),
             _SectionLabel('Keamanan'),
             _SettingsTile(
               icon: Icons.password_outlined,

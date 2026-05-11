@@ -58,4 +58,34 @@ class WalletRepository {
           ..where((w) => w.isActive.equals(true)))
         .watch();
   }
+
+  Future<int> insert(NewWallet w) {
+    final now = DateTime.now().toUtc();
+    return _db.into(_db.wallets).insert(
+          WalletsCompanion.insert(
+            name: w.name,
+            type: w.type,
+            initialBalance: w.initialBalanceCents,
+            createdAt: now,
+            updatedAt: now,
+            icon: Value(w.icon),
+            color: Value(w.colorValue),
+          ),
+        );
+  }
+
+  Future<bool> update(int id, WalletsCompanion patch) async {
+    final affected = await (_db.update(_db.wallets)..where((w) => w.id.equals(id))).write(
+      patch.copyWith(updatedAt: Value(DateTime.now().toUtc())),
+    );
+    return affected > 0;
+  }
+
+  /// Soft-delete: keep historical transactions linkable, just flip is_active.
+  Future<bool> deactivate(int id) async {
+    return update(id, const WalletsCompanion(isActive: Value(false)));
+  }
+
+  Future<Wallet?> findById(int id) =>
+      (_db.select(_db.wallets)..where((w) => w.id.equals(id))).getSingleOrNull();
 }
