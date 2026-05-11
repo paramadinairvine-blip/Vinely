@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/database/database.dart' show Transaction;
 import '../features/capture/presentation/capture_textbox.dart';
+import '../features/dashboard/presentation/widgets/net_worth_hero.dart';
 import '../features/transactions/application/transaction_repository_provider.dart';
 import '../features/transactions/presentation/edit_transaction_sheet.dart';
+import '../features/transactions/presentation/filter_transactions_sheet.dart';
 import '../features/wallets/application/wallet_repository_provider.dart';
 import '../features/wallets/application/wallet_wizard_controller.dart';
 import '../features/wallets/presentation/wallet_wizard_screen.dart';
@@ -85,6 +88,8 @@ class _HelloVinelyScreenState extends ConsumerState<HelloVinelyScreen> {
                 if (wallets.isEmpty)
                   _EmptyWalletsCallout(onAdd: _openWizard)
                 else ...[
+                  const NetWorthHero(),
+                  SizedBox(height: tokens.spacing.lg),
                   const CaptureTextbox(),
                   SizedBox(height: tokens.spacing.lg),
                   _WalletListCard(wallets: wallets),
@@ -190,11 +195,18 @@ class _WalletListCard extends StatelessWidget {
   }
 }
 
-class _RecentTransactionsCard extends ConsumerWidget {
+class _RecentTransactionsCard extends ConsumerStatefulWidget {
   const _RecentTransactionsCard();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RecentTransactionsCard> createState() => _RecentTransactionsCardState();
+}
+
+class _RecentTransactionsCardState extends ConsumerState<_RecentTransactionsCard> {
+  TransactionFilter _filter = const TransactionFilter();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = context.tokens;
     final txAsync = ref.watch(recentTransactionsProvider);
@@ -204,82 +216,22 @@ class _RecentTransactionsCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Transaksi terakhir', style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(child: Text('Transaksi terakhir', style: theme.textTheme.titleMedium)),
+                IconButton(
+                  icon: const Icon(Icons.filter_list),
+                  onPressed: () async {
+                    final next = await FilterTransactionsSheet.show(
+                      context: context, initial: _filter);
+                    if (next != null) setState(() => _filter = next);
+                  },
+                ),
+              ],
+            ),
             SizedBox(height: tokens.spacing.sm),
             txAsync.when(
-              data: (list) => list.isEmpty
-                  ? Text(
-                      'Belum ada transaksi. Coba ketik di kotak di atas.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        for (final t in list.take(5))
-                          InkWell(
-                            onTap: () => EditTransactionSheet.show(
-                              context: context,
-                              transaction: t,
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: tokens.spacing.sm),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    t.type == 'income'
-                                        ? Icons.south_west
-                                        : t.type == 'transfer'
-                                            ? Icons.swap_horiz
-                                            : Icons.north_east,
-                                    color: t.type == 'income'
-                                        ? tokens.semanticColors.income
-                                        : t.type == 'transfer'
-                                            ? tokens.semanticColors.transfer
-                                            : tokens.semanticColors.expense,
-                                  ),
-                                  SizedBox(width: tokens.spacing.md),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                t.merchant ?? '(tanpa merchant)',
-                                                style: theme.textTheme.bodyLarge,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            if ((t.note ?? '').isNotEmpty)
-                                              Icon(
-                                                Icons.sticky_note_2_outlined,
-                                                size: 14,
-                                                color: theme.colorScheme.outline,
-                                              ),
-                                          ],
-                                        ),
-                                        Text(
-                                          _formatDate(t.occurredAt),
-                                          style: theme.textTheme.bodySmall?.copyWith(
-                                            color: theme.colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    _formatRupiah(t.amount),
-                                    style: theme.textTheme.bodyLarge,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+              data: (raw) => _applyFilter(raw),
               loading: () => const LinearProgressIndicator(),
               error: (e, _) => Text('Error: $e', style: TextStyle(color: theme.colorScheme.error)),
             ),
@@ -288,7 +240,101 @@ class _RecentTransactionsCard extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _applyFilter(List<Transaction> raw) {
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    final filtered = raw.where((t) {
+      if (_filter.type != null && t.type != _filter.type) return false;
+      if (_filter.start != null && t.occurredAt.isBefore(_filter.start!)) return false;
+      if (_filter.end != null && t.occurredAt.isAfter(_filter.end!.add(const Duration(days: 1)))) return false;
+      return true;
+    }).toList();
+    if (filtered.isEmpty) {
+      return Text(
+        raw.isEmpty
+            ? 'Belum ada transaksi. Coba ketik di kotak di atas.'
+            : 'Tidak ada transaksi yang cocok dengan filter.',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final t in filtered.take(5))
+          _TxRow(t: t, tokens: tokens),
+      ],
+    );
+  }
 }
+
+class _TxRow extends StatelessWidget {
+  const _TxRow({required this.t, required this.tokens});
+  final Transaction t;
+  final VinelyTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: () => EditTransactionSheet.show(context: context, transaction: t),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: tokens.spacing.sm),
+        child: Row(
+          children: [
+            Icon(
+              t.type == 'income'
+                  ? Icons.south_west
+                  : t.type == 'transfer'
+                      ? Icons.swap_horiz
+                      : Icons.north_east,
+              color: t.type == 'income'
+                  ? tokens.semanticColors.income
+                  : t.type == 'transfer'
+                      ? tokens.semanticColors.transfer
+                      : tokens.semanticColors.expense,
+            ),
+            SizedBox(width: tokens.spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t.merchant ?? '(tanpa merchant)',
+                          style: theme.textTheme.bodyLarge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if ((t.note ?? '').isNotEmpty)
+                        Icon(
+                          Icons.sticky_note_2_outlined,
+                          size: 14,
+                          color: theme.colorScheme.outline,
+                        ),
+                    ],
+                  ),
+                  Text(
+                    _formatDate(t.occurredAt),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(_formatRupiah(t.amount), style: theme.textTheme.bodyLarge),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 
 String _formatRupiah(int cents) {
   final rupiah = cents ~/ 100;

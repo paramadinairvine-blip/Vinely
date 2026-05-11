@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drift/native.dart';
 import 'package:vinely/app/app_router.dart';
 import 'package:vinely/app/theme/theme.dart';
+import 'package:vinely/data/database/app_database_provider.dart';
+import 'package:vinely/data/database/database.dart';
 import 'package:vinely/features/lock/application/app_lock_state.dart';
 import 'package:vinely/features/lock/presentation/pin_unlock_screen.dart';
 import 'package:vinely/features/onboarding/presentation/welcome_screen.dart';
@@ -12,7 +15,14 @@ import 'package:vinely/features/shell/presentation/main_shell.dart';
 void main() {
   Widget wrap({required List<Override> overrides}) {
     return ProviderScope(
-      overrides: overrides,
+      overrides: [
+        appDatabaseProvider.overrideWith((ref) {
+          final db = AppDatabase(NativeDatabase.memory());
+          ref.onDispose(db.close);
+          return db;
+        }),
+        ...overrides,
+      ],
       child: MaterialApp(
         theme: buildVinelyTheme(Brightness.light, useGoogleFonts: false),
         home: const AppRouter(),
@@ -57,7 +67,13 @@ void main() {
       'vinely.security.salt_b64': 'AAAA',
       'vinely.security.pin_hash_b64': 'BBBB',
     });
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: [
+      appDatabaseProvider.overrideWith((ref) {
+        final db = AppDatabase(NativeDatabase.memory());
+        ref.onDispose(db.close);
+        return db;
+      }),
+    ]);
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
@@ -73,7 +89,7 @@ void main() {
     expect(find.byType(PinUnlockScreen), findsOneWidget);
 
     container.read(appLockStatusProvider.notifier).markUnlocked();
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.byType(MainShell), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });

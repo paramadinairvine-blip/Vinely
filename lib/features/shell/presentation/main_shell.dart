@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app.dart';
-import '../../reports/presentation/reports_placeholder_screen.dart';
+import '../../dashboard/presentation/monthly_report_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 
 final mainShellTabProvider = StateProvider<int>((ref) => 0);
@@ -18,7 +18,7 @@ class MainShell extends ConsumerWidget {
         index: index,
         children: const [
           HelloVinelyScreen(),
-          ReportsPlaceholderScreen(),
+          MonthlyReportScreen(),
           SettingsScreen(),
         ],
       ),
