@@ -5,6 +5,7 @@ import '../data/database/database.dart' show Transaction;
 import '../features/backfill/presentation/backfill_banner.dart';
 import '../features/capture/presentation/capture_textbox.dart';
 import '../features/dashboard/presentation/widgets/net_worth_hero.dart';
+import '../features/pockets/presentation/pockets_card.dart';
 import '../features/transactions/application/transaction_repository_provider.dart';
 import '../features/transactions/presentation/edit_transaction_sheet.dart';
 import '../features/transactions/presentation/filter_transactions_sheet.dart';
@@ -95,6 +96,8 @@ class _HelloVinelyScreenState extends ConsumerState<HelloVinelyScreen> {
                   const CaptureTextbox(),
                   SizedBox(height: tokens.spacing.lg),
                   _WalletListCard(wallets: wallets),
+                  SizedBox(height: tokens.spacing.lg),
+                  const PocketsCard(),
                   SizedBox(height: tokens.spacing.lg),
                   const _RecentTransactionsCard(),
                 ],

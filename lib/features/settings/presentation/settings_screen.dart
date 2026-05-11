@@ -8,6 +8,7 @@ import '../../export/presentation/export_screen.dart';
 import '../../lock/application/app_lock_state.dart';
 import '../../lock/presentation/pin_setup_screen.dart';
 import '../../notifications/presentation/notification_settings_screen.dart';
+import '../../pockets/presentation/pocket_list_screen.dart';
 import '../../privacy/data/data_wiper.dart';
 import '../../tags/presentation/tag_list_screen.dart';
 import '../../transfers/presentation/transfer_screen.dart';
@@ -45,6 +46,14 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: 'Pindah saldo tanpa double-count',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.savings_outlined,
+              title: 'Kantong',
+              subtitle: 'Alokasi virtual untuk goal (dana darurat, liburan, dll)',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PocketListScreen()),
               ),
             ),
             SizedBox(height: tokens.spacing.lg),

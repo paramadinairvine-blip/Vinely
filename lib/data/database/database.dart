@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'tables/categories.dart';
+import 'tables/pockets.dart';
 import 'tables/settings.dart';
 import 'tables/tags.dart';
 import 'tables/transaction_tags.dart';
@@ -8,6 +9,7 @@ import 'tables/transactions.dart';
 import 'tables/wallets.dart';
 
 export 'tables/categories.dart';
+export 'tables/pockets.dart';
 export 'tables/settings.dart';
 export 'tables/tags.dart';
 export 'tables/transaction_tags.dart';
@@ -17,13 +19,13 @@ export 'tables/wallets.dart';
 part 'database.g.dart';
 
 @DriftDatabase(
-  tables: [Wallets, Categories, Tags, Transactions, TransactionTags, Settings],
+  tables: [Wallets, Categories, Tags, Transactions, TransactionTags, Settings, Pockets],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +36,9 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.addColumn(wallets, wallets.defaultCategoryId);
+          }
+          if (from < 3) {
+            await m.createTable(pockets);
           }
         },
         beforeOpen: (details) async {
