@@ -7,6 +7,7 @@ import '../../categories/presentation/category_list_screen.dart';
 import '../../export/presentation/export_screen.dart';
 import '../../lock/application/app_lock_state.dart';
 import '../../lock/presentation/pin_setup_screen.dart';
+import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../privacy/data/data_wiper.dart';
 import '../../tags/presentation/tag_list_screen.dart';
 import '../../transfers/presentation/transfer_screen.dart';
@@ -93,6 +94,16 @@ class SettingsScreen extends ConsumerWidget {
               title: 'Reset PIN & hapus data lokal',
               subtitle: 'PIN dan flag onboarding di-reset.',
               onTap: () => _confirmReset(context, ref),
+            ),
+            SizedBox(height: tokens.spacing.lg),
+            _SectionLabel('Notifikasi'),
+            _SettingsTile(
+              icon: Icons.notifications_outlined,
+              title: 'Pengaturan notifikasi',
+              subtitle: 'Pengingat harian, ringkasan, quiet hours',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen()),
+              ),
             ),
             SizedBox(height: tokens.spacing.lg),
             _SectionLabel('Data'),
