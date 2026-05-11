@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/database/database.dart' show Transaction;
+import '../features/backfill/presentation/backfill_banner.dart';
 import '../features/capture/presentation/capture_textbox.dart';
 import '../features/dashboard/presentation/widgets/net_worth_hero.dart';
 import '../features/transactions/application/transaction_repository_provider.dart';
@@ -88,6 +89,7 @@ class _HelloVinelyScreenState extends ConsumerState<HelloVinelyScreen> {
                 if (wallets.isEmpty)
                   _EmptyWalletsCallout(onAdd: _openWizard)
                 else ...[
+                  const BackfillBanner(),
                   const NetWorthHero(),
                   SizedBox(height: tokens.spacing.lg),
                   const CaptureTextbox(),
