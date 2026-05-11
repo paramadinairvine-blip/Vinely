@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/lock/application/app_lock_state.dart';
+import '../features/lock/application/lifecycle_lock_observer.dart';
 import '../features/lock/presentation/pin_unlock_screen.dart';
 import '../features/onboarding/presentation/welcome_screen.dart';
-import 'app.dart';
+import '../features/shell/presentation/main_shell.dart';
 import 'theme/theme.dart';
 
 class AppRouter extends ConsumerWidget {
@@ -12,6 +13,8 @@ class AppRouter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Eagerly initialize the lifecycle observer.
+    ref.watch(lifecycleLockObserverProvider);
     final statusAsync = ref.watch(appLockStatusProvider);
     return AnimatedSwitcher(
       duration: context.tokens.motion.standard,
@@ -27,7 +30,7 @@ class AppRouter extends ConsumerWidget {
             case AppLockStatus.locked:
               return const PinUnlockScreen(key: ValueKey('unlock'));
             case AppLockStatus.unlocked:
-              return const HelloVinelyScreen(key: ValueKey('home'));
+              return const MainShell(key: ValueKey('shell'));
           }
         },
       ),

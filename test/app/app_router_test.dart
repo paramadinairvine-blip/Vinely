@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vinely/app/app.dart';
 import 'package:vinely/app/app_router.dart';
 import 'package:vinely/app/theme/theme.dart';
 import 'package:vinely/features/lock/application/app_lock_state.dart';
 import 'package:vinely/features/lock/presentation/pin_unlock_screen.dart';
 import 'package:vinely/features/onboarding/presentation/welcome_screen.dart';
+import 'package:vinely/features/shell/presentation/main_shell.dart';
 
 void main() {
   Widget wrap({required List<Override> overrides}) {
@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Masuk Vinely'), findsOneWidget);
   });
 
-  testWidgets('markUnlocked → HelloVinelyScreen', (tester) async {
+  testWidgets('markUnlocked → MainShell', (tester) async {
     await setPhoneSize(tester);
     SharedPreferences.setMockInitialValues(<String, Object>{
       'vinely.security.salt_b64': 'AAAA',
@@ -74,6 +74,7 @@ void main() {
 
     container.read(appLockStatusProvider.notifier).markUnlocked();
     await tester.pumpAndSettle();
-    expect(find.byType(HelloVinelyScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 }
