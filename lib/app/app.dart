@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/wallets/application/wallet_repository_provider.dart';
+import '../features/wallets/application/wallet_wizard_controller.dart';
+import '../features/wallets/presentation/wallet_wizard_screen.dart';
 import 'app_router.dart';
 import 'theme/theme.dart';
 
@@ -23,8 +27,15 @@ class VinelyApp extends StatelessWidget {
   }
 }
 
-class HelloVinelyScreen extends StatelessWidget {
+class HelloVinelyScreen extends ConsumerStatefulWidget {
   const HelloVinelyScreen({super.key});
+
+  @override
+  ConsumerState<HelloVinelyScreen> createState() => _HelloVinelyScreenState();
+}
+
+class _HelloVinelyScreenState extends ConsumerState<HelloVinelyScreen> {
+  bool _wizardAttempted = false;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +43,22 @@ class HelloVinelyScreen extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final tokens = context.tokens;
+    final walletsAsync = ref.watch(activeWalletsProvider);
+    final wizardSeenAsync = ref.watch(walletWizardSeenProvider);
+
+    walletsAsync.whenData((wallets) {
+      wizardSeenAsync.whenData((seen) {
+        if (!seen && wallets.isEmpty && !_wizardAttempted) {
+          _wizardAttempted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _openWizard();
+          });
+        }
+      });
+    });
+
+    final wallets = walletsAsync.maybeWhen(data: (w) => w, orElse: () => const []);
 
     return Scaffold(
       body: SafeArea(
@@ -52,54 +79,10 @@ class HelloVinelyScreen extends StatelessWidget {
                   style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 SizedBox(height: tokens.spacing.xl),
-                _PaletteRow(label: 'Sage', color: colorScheme.primary, tokens: tokens),
-                SizedBox(height: tokens.spacing.md),
-                _PaletteRow(label: 'Terracotta', color: colorScheme.secondary, tokens: tokens),
-                SizedBox(height: tokens.spacing.md),
-                _PaletteRow(label: 'Amber', color: colorScheme.tertiary, tokens: tokens),
-                SizedBox(height: tokens.spacing.xl),
-                Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(tokens.spacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Saldo bulan ini', style: textTheme.titleMedium),
-                        SizedBox(height: tokens.spacing.xs),
-                        Builder(
-                          builder: (context) {
-                            final ancestor = context.findAncestorWidgetOfExactType<VinelyApp>();
-                            final useGoogleFonts = ancestor?.useGoogleFonts ?? true;
-                            return Text(
-                              'Rp 1.234.567',
-                              style: vinelyNumericDisplay(
-                                color: colorScheme.onSurface,
-                                useGoogleFonts: useGoogleFonts,
-                              ),
-                            );
-                          },
-                        ),
-                        SizedBox(height: tokens.spacing.sm),
-                        Wrap(
-                          spacing: tokens.spacing.sm,
-                          runSpacing: tokens.spacing.sm,
-                          children: [
-                            _SemanticChip(
-                              label: '+ Pemasukan',
-                              color: tokens.semanticColors.income,
-                              tokens: tokens,
-                            ),
-                            _SemanticChip(
-                              label: '- Pengeluaran',
-                              color: tokens.semanticColors.expense,
-                              tokens: tokens,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                if (wallets.isEmpty)
+                  _EmptyWalletsCallout(onAdd: _openWizard)
+                else
+                  _WalletListCard(wallets: wallets),
                 SizedBox(height: tokens.spacing.xxxl),
               ],
             ),
@@ -108,56 +91,105 @@ class HelloVinelyScreen extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _openWizard() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const WalletWizardScreen()),
+    );
+  }
 }
 
-class _PaletteRow extends StatelessWidget {
-  const _PaletteRow({required this.label, required this.color, required this.tokens});
+class _EmptyWalletsCallout extends StatelessWidget {
+  const _EmptyWalletsCallout({required this.onAdd});
 
-  final String label;
-  final Color color;
-  final VinelyTokens tokens;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(tokens.shape.buttonRadius),
-          ),
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(tokens.spacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Belum ada wallet', style: theme.textTheme.titleLarge),
+            SizedBox(height: tokens.spacing.xs),
+            Text(
+              'Tambah wallet pertama untuk mulai catat keuangan.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            SizedBox(height: tokens.spacing.md),
+            FilledButton(
+              onPressed: onAdd,
+              child: const Text('Tambah wallet pertama'),
+            ),
+          ],
         ),
-        SizedBox(width: tokens.spacing.md),
-        Text(label, style: Theme.of(context).textTheme.bodyMedium),
-      ],
+      ),
     );
   }
 }
 
-class _SemanticChip extends StatelessWidget {
-  const _SemanticChip({required this.label, required this.color, required this.tokens});
+class _WalletListCard extends StatelessWidget {
+  const _WalletListCard({required this.wallets});
 
-  final String label;
-  final Color color;
-  final VinelyTokens tokens;
+  final List<dynamic> wallets;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: tokens.spacing.md,
-        vertical: tokens.spacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(tokens.shape.buttonRadius),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(tokens.spacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Wallet aktif (${wallets.length})', style: theme.textTheme.titleMedium),
+            SizedBox(height: tokens.spacing.sm),
+            for (final w in wallets) ...[
+              Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  SizedBox(width: tokens.spacing.md),
+                  Expanded(
+                    child: Text(
+                      (w.name as String),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                  Text(
+                    _formatRupiah(w.initialBalance as int),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: tokens.spacing.sm),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
+
+String _formatRupiah(int cents) {
+  final rupiah = cents ~/ 100;
+  final s = rupiah.toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+    buf.write(s[i]);
+  }
+  return 'Rp $buf';
+}
+
