@@ -77,6 +77,15 @@ class TransactionRepository {
         .watch();
   }
 
+  /// Latest N transactions for the suggestion engine — wider window than
+  /// the dashboard feed because the engine needs a meaningful sample size.
+  Stream<List<Transaction>> watchHistoryForSuggestions({int limit = 500}) {
+    return (_db.select(_db.transactions)
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])
+          ..limit(limit))
+        .watch();
+  }
+
   Future<int> sumExpenseInRange(DateTime start, DateTime end) async {
     final row = await _db.customSelect(
       'SELECT COALESCE(SUM(amount), 0) AS total FROM transactions '

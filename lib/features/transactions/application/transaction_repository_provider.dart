@@ -11,3 +11,7 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
 final recentTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   return ref.watch(transactionRepositoryProvider).watchRecent();
 });
+
+final suggestionHistoryProvider = StreamProvider<List<Transaction>>((ref) {
+  return ref.watch(transactionRepositoryProvider).watchHistoryForSuggestions();
+});

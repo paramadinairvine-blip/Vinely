@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme.dart';
 import '../../../data/database/database.dart';
+import '../../categories/application/category_repository_provider.dart';
 import '../../transactions/application/transaction_repository_provider.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../wallets/application/wallet_repository_provider.dart';
 import '../domain/parsed_transaction.dart';
+import '../domain/suggestion_engine.dart';
 
 class CaptureConfirmSheet extends ConsumerStatefulWidget {
   const CaptureConfirmSheet({super.key, required this.parsed});
@@ -33,6 +35,10 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
   late TextEditingController _merchantController;
   late TextEditingController _noteController;
   Wallet? _selectedWallet;
+  int? _selectedCategoryId;
+  bool _categoryManuallySet = false;
+  bool _walletManuallySet = false;
+  bool _suggestionApplied = false;
   DateTime _occurredAt = DateTime.now();
   bool _isSaving = false;
   bool _showNote = false;
@@ -59,6 +65,26 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
     final theme = Theme.of(context);
     final tokens = context.tokens;
     final walletsAsync = ref.watch(activeWalletsProvider);
+    final historyAsync = ref.watch(suggestionHistoryProvider);
+
+    // Apply history-based suggestion once, when both wallets + history are
+    // available and the user hasn't manually overridden anything yet.
+    final suggestion = historyAsync.when<Suggestion>(
+      data: (h) => SuggestionEngine(h).suggestFor(widget.parsed.merchant),
+      loading: () => Suggestion.none,
+      error: (_, _) => Suggestion.none,
+    );
+    if (!_suggestionApplied && suggestion.hasSignal) {
+      _suggestionApplied = true;
+      if (!_categoryManuallySet && suggestion.categoryId != null) {
+        _selectedCategoryId = suggestion.categoryId;
+      }
+      // Wallet only auto-applied when user hasn't touched it AND we still
+      // hold the wallet default (i.e. confirm sheet's first paint).
+      if (!_walletManuallySet && _selectedWallet == null && suggestion.walletId != null) {
+        // Will be honored on the next data branch when wallets resolve.
+      }
+    }
 
     return Padding(
       padding: EdgeInsets.only(
@@ -117,6 +143,21 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
                 ),
               ),
             SizedBox(height: tokens.spacing.md),
+            if (suggestion.hasSignal)
+              Padding(
+                padding: EdgeInsets.only(bottom: tokens.spacing.sm),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Chip(
+                    avatar: const Icon(Icons.history, size: 16),
+                    label: Text(
+                      'Saran dari riwayat (${suggestion.confidence}%)',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
             walletsAsync.when(
               data: (wallets) {
                 if (wallets.isEmpty) {
@@ -127,7 +168,17 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
                     ),
                   );
                 }
-                _selectedWallet ??= wallets.first;
+                if (_selectedWallet == null) {
+                  // Prefer history suggestion if we have one and user hasn't
+                  // touched the wallet yet; fall back to the first wallet.
+                  final suggestedWalletId =
+                      !_walletManuallySet ? suggestion.walletId : null;
+                  _selectedWallet = wallets.firstWhere(
+                    (w) => w.id == suggestedWalletId,
+                    orElse: () => wallets.first,
+                  );
+                  _selectedCategoryId ??= _selectedWallet?.defaultCategoryId;
+                }
                 return DropdownButtonFormField<Wallet>(
                   initialValue: _selectedWallet,
                   decoration: const InputDecoration(labelText: 'Wallet'),
@@ -137,11 +188,25 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
                             child: Text(w.name),
                           ))
                       .toList(),
-                  onChanged: (w) => setState(() => _selectedWallet = w),
+                  onChanged: (w) => setState(() {
+                    _selectedWallet = w;
+                    _walletManuallySet = true;
+                    if (!_categoryManuallySet) {
+                      _selectedCategoryId = w?.defaultCategoryId;
+                    }
+                  }),
                 );
               },
               loading: () => const LinearProgressIndicator(),
               error: (e, _) => Text('Error: $e'),
+            ),
+            SizedBox(height: tokens.spacing.md),
+            _CategoryPicker(
+              value: _selectedCategoryId,
+              onChanged: (id) => setState(() {
+                _selectedCategoryId = id;
+                _categoryManuallySet = true;
+              }),
             ),
             SizedBox(height: tokens.spacing.md),
             Row(
@@ -211,6 +276,7 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
               amountCents: rupiah * 100,
               walletId: wallet.id,
               occurredAt: _occurredAt.toUtc(),
+              categoryId: _selectedCategoryId,
               merchant: _merchantController.text.isEmpty ? null : _merchantController.text,
               note: _noteController.text.isEmpty ? null : _noteController.text,
               source: widget.parsed.merchant?.contains('lump') ?? false
@@ -230,6 +296,36 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
         SnackBar(content: Text('Gagal simpan: $e')),
       );
     }
+  }
+}
+
+class _CategoryPicker extends ConsumerWidget {
+  const _CategoryPicker({required this.value, required this.onChanged});
+  final int? value;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(activeCategoriesProvider);
+    return async.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (e, _) => Text('Error: $e'),
+      data: (cats) {
+        // Coerce value to a valid id (or null) so we don't crash if a wallet's
+        // default points to a soft-deleted category.
+        final ids = cats.map((c) => c.id).toSet();
+        final safeValue = ids.contains(value) ? value : null;
+        return DropdownButtonFormField<int?>(
+          initialValue: safeValue,
+          decoration: const InputDecoration(labelText: 'Kategori'),
+          items: <DropdownMenuItem<int?>>[
+            const DropdownMenuItem<int?>(value: null, child: Text('— Tanpa kategori —')),
+            ...cats.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
+          ],
+          onChanged: onChanged,
+        );
+      },
+    );
   }
 }
 

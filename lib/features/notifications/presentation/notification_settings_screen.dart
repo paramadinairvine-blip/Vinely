@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme.dart';
+import '../application/notification_scheduler.dart';
 import '../application/notification_settings.dart';
 
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
@@ -16,6 +17,11 @@ class _NotificationSettingsScreenState
     extends ConsumerState<NotificationSettingsScreen> {
   NotificationSettingsValue _v = const NotificationSettingsValue();
   NotificationSettings? _settings;
+
+  Future<void> _reapply() async {
+    final scheduler = await ref.read(notificationSchedulerProvider.future);
+    await scheduler.apply();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +39,9 @@ class _NotificationSettingsScreenState
               padding: EdgeInsets.all(tokens.spacing.lg),
               children: [
                 Text(
-                  'Pengaturan ini disimpan secara lokal. Penjadwalan notifikasi '
-                  'aktif (flutter_local_notifications) tersedia di session '
-                  'device-verification berikutnya — Vinely tetap menghormati '
-                  'quiet hours + cap di sisi schedule.',
+                  'Pengaturan disimpan lokal di perangkat. Vinely menjadwalkan '
+                  'notifikasi via Android AlarmManager dan menghormati quiet '
+                  'hours saat memilih waktu nyala.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -49,6 +54,7 @@ class _NotificationSettingsScreenState
                   value: _v.dailyReminderEnabled,
                   onChanged: (v) async {
                     await _settings!.setDailyEnabled(v);
+                    await _reapply();
                     setState(() {});
                   },
                 ),
@@ -63,6 +69,7 @@ class _NotificationSettingsScreenState
                     );
                     if (picked != null) {
                       await _settings!.setDailyTime(picked);
+                      await _reapply();
                       setState(() {});
                     }
                   } : null,
@@ -75,6 +82,7 @@ class _NotificationSettingsScreenState
                   value: _v.weeklySummaryEnabled,
                   onChanged: (v) async {
                     await _settings!.setWeeklyEnabled(v);
+                    await _reapply();
                     setState(() {});
                   },
                 ),
@@ -85,6 +93,7 @@ class _NotificationSettingsScreenState
                   value: _v.quietStartHour,
                   onChange: (h) async {
                     await _settings!.setQuietStart(h);
+                    await _reapply();
                     setState(() {});
                   },
                 ),
@@ -93,6 +102,7 @@ class _NotificationSettingsScreenState
                   value: _v.quietEndHour,
                   onChange: (h) async {
                     await _settings!.setQuietEnd(h);
+                    await _reapply();
                     setState(() {});
                   },
                 ),
@@ -106,6 +116,7 @@ class _NotificationSettingsScreenState
                     onChanged: (n) async {
                       if (n == null) return;
                       await _settings!.setDailyCap(n);
+                      await _reapply();
                       setState(() {});
                     },
                   ),

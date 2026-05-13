@@ -5,6 +5,7 @@ import '../data/database/database.dart' show Transaction;
 import '../features/backfill/presentation/backfill_banner.dart';
 import '../features/capture/presentation/capture_textbox.dart';
 import '../features/dashboard/presentation/widgets/net_worth_hero.dart';
+import '../features/dashboard/presentation/widgets/wallet_stack.dart';
 import '../features/pockets/presentation/pockets_card.dart';
 import '../features/transactions/application/transaction_repository_provider.dart';
 import '../features/transactions/presentation/edit_transaction_sheet.dart';
@@ -95,7 +96,7 @@ class _HelloVinelyScreenState extends ConsumerState<HelloVinelyScreen> {
                   SizedBox(height: tokens.spacing.lg),
                   const CaptureTextbox(),
                   SizedBox(height: tokens.spacing.lg),
-                  _WalletListCard(wallets: wallets),
+                  const WalletStackCard(),
                   SizedBox(height: tokens.spacing.lg),
                   const PocketsCard(),
                   SizedBox(height: tokens.spacing.lg),
@@ -145,54 +146,6 @@ class _EmptyWalletsCallout extends StatelessWidget {
               onPressed: onAdd,
               child: const Text('Tambah wallet pertama'),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WalletListCard extends StatelessWidget {
-  const _WalletListCard({required this.wallets});
-
-  final List<dynamic> wallets;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tokens = context.tokens;
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(tokens.spacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Wallet aktif (${wallets.length})', style: theme.textTheme.titleMedium),
-            SizedBox(height: tokens.spacing.sm),
-            for (final w in wallets) ...[
-              Row(
-                children: [
-                  Icon(
-                    Icons.account_balance_wallet_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  SizedBox(width: tokens.spacing.md),
-                  Expanded(
-                    child: Text(
-                      (w.name as String),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ),
-                  Text(
-                    _formatRupiah(w.initialBalance as int),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: tokens.spacing.sm),
-            ],
           ],
         ),
       ),
