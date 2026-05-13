@@ -93,6 +93,15 @@ class NotificationScheduler {
 
   /// Apply current settings — cancels stale schedules, registers fresh ones.
   /// No-op when plugin is null (e.g. unit tests without device init).
+  ///
+  /// Note on quiet-hour push: when a fire-time is pushed off the user's
+  /// configured time (e.g. daily=03:00 with quiet=22..07 fires at 07:00),
+  /// `matchDateTimeComponents` makes every subsequent automatic recurrence
+  /// fire at the pushed time. This is intentional — `apply()` re-runs on
+  /// every settings toggle and on app start, so when the user changes
+  /// either daily-time or quiet-hours, the schedule recomputes from
+  /// scratch. If the user neither restarts nor toggles for weeks, daily
+  /// will keep firing at the last pushed time; that's acceptable for MVP.
   Future<void> apply() async {
     final plugin = _plugin;
     if (plugin == null) return;

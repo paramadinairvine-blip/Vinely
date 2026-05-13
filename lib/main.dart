@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
@@ -25,8 +24,9 @@ Future<void> main() async {
   );
 }
 
-/// Applies notification scheduling once providers are ready.
-/// Listens to the scheduler future and triggers apply() on completion.
+/// Applies notification scheduling once providers are ready. Uses ref.listen
+/// so apply() runs exactly once per resolution (and re-runs on settings
+/// changes), instead of every widget rebuild.
 class _SchedulerBootstrapper extends ConsumerStatefulWidget {
   const _SchedulerBootstrapper({required this.child});
   final Widget child;
@@ -36,20 +36,32 @@ class _SchedulerBootstrapper extends ConsumerStatefulWidget {
 }
 
 class _SchedulerBootstrapperState extends ConsumerState<_SchedulerBootstrapper> {
+  bool _appliedInitial = false;
+
+  void _safeApply(NotificationScheduler s) {
+    s.apply().catchError((Object e, StackTrace st) {
+      // Scheduler failures should never crash the app — log and move on.
+      // The user can re-trigger by toggling settings.
+      debugPrint('Scheduler apply() failed: $e\n$st');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(notificationSchedulerProvider);
     ref.listen<AsyncValue<NotificationScheduler>>(
       notificationSchedulerProvider,
-      (_, next) {
-        next.whenData((s) => s.apply());
-      },
+      (_, next) => next.whenData(_safeApply),
     );
-    // Apply immediately if already resolved on first build.
-    async.whenData((s) => s.apply());
+    // One-shot fallback: if the provider was already resolved before our
+    // listener was attached, apply once. Subsequent changes go through
+    // ref.listen above — no per-rebuild work.
+    if (!_appliedInitial) {
+      final initial = ref.read(notificationSchedulerProvider);
+      initial.whenData((s) {
+        _appliedInitial = true;
+        _safeApply(s);
+      });
+    }
     return widget.child;
   }
 }
-
-// Re-export so VinelyApp / scheduler can read the plugin from main.
-typedef VinelyNotificationsPlugin = FlutterLocalNotificationsPlugin;

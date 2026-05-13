@@ -21,6 +21,15 @@ Future<FlutterLocalNotificationsPlugin?> initLocalNotifications() async {
     );
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(settings: initSettings);
+
+    // Android 13+ silently drops notifications without a runtime grant.
+    // Request once at startup; user denial just means the schedule fires
+    // into the void — surfacing that is the settings screen's job, not ours.
+    final android = plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    await android?.requestNotificationsPermission();
+
     return plugin;
   } catch (_) {
     return null;

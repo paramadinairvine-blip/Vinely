@@ -104,8 +104,10 @@ void main() {
     final eng = SuggestionEngine(history);
     final s = eng.suggestFor('X');
     expect(s.sampleSize, 10);
-    // Wallet still surfaces (always-winner) but category does not.
+    // Wallet still surfaces (always-winner because every tx shared walletId=1)
+    // but category does not — sample-size is met but confidence isn't.
     expect(s.categoryId, isNull);
+    expect(s.walletId, 1);
     expect(s.confidence, 40);
     expect(s.hasSignal, isFalse);
   });

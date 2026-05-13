@@ -18,7 +18,7 @@ class Suggestion {
   /// Most-frequent wallet for the merchant key, or null.
   final int? walletId;
 
-  /// 0..100. Confidence = (winner_count / total_for_merchant) * scaledSampleBonus.
+  /// 0..100. Confidence = top-category-share = round(top_count / merged.length * 100).
   /// Returns 0 when total < kMinHistorySamples (story 2.6 AC: ≥10 transactions).
   final int confidence;
   final int sampleSize;

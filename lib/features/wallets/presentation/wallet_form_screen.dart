@@ -189,8 +189,12 @@ class _DefaultCategoryPicker extends ConsumerWidget {
         subtitle: Text('Error: $e'),
       ),
       data: (cats) {
+        // Coerce away stale ids — if a previously-chosen category was soft
+        // deleted, fall back to null so the dropdown doesn't crash on build.
+        final ids = cats.map((c) => c.id).toSet();
+        final safeValue = ids.contains(value) ? value : null;
         return DropdownButtonFormField<int?>(
-          initialValue: value,
+          initialValue: safeValue,
           decoration: const InputDecoration(
             labelText: 'Kategori default (opsional)',
             helperText: 'Auto-pilih saat catat transaksi dari wallet ini',

@@ -74,15 +74,13 @@ class _CaptureConfirmSheetState extends ConsumerState<CaptureConfirmSheet> {
       loading: () => Suggestion.none,
       error: (_, _) => Suggestion.none,
     );
+    // Wallet-side hint is consumed below in the walletsAsync.data branch
+    // (it reads suggestion.walletId directly), so only the category hint
+    // needs an explicit one-shot apply here.
     if (!_suggestionApplied && suggestion.hasSignal) {
       _suggestionApplied = true;
       if (!_categoryManuallySet && suggestion.categoryId != null) {
         _selectedCategoryId = suggestion.categoryId;
-      }
-      // Wallet only auto-applied when user hasn't touched it AND we still
-      // hold the wallet default (i.e. confirm sheet's first paint).
-      if (!_walletManuallySet && _selectedWallet == null && suggestion.walletId != null) {
-        // Will be honored on the next data branch when wallets resolve.
       }
     }
 
